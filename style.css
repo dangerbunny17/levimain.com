@@ -43,17 +43,37 @@ canvas {
   text-shadow: 0 0 14px var(--bg), 0 0 4px var(--bg);
 }
 
-/* desktop: animation on the left (hero.js), quip fills the right */
+/* desktop: centered over the field, set by hero.js as four block-justified lines of equal width */
 @media (min-width: 1000px) {
   .quip {
     top: 50%;
-    left: 54%;
-    transform: translateY(-50%);
-    width: 40vw;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(72vw, 64rem);
     text-align: left;
-    font-size: clamp(3rem, 5.4vw, 7rem);
-    line-height: 1.02;
+    line-height: .92;
+    text-wrap: nowrap;
+    text-shadow: none;
   }
+  .quip .ln { display: block; width: max-content; white-space: nowrap; }
+}
+
+/* the face's marks are lifted onto this layer, above the quote */
+#over { z-index: 2; pointer-events: none; }
+
+/* the barcode strip, bottom left inside the corner mark */
+#bar {
+  top: auto;
+  left: 48px;
+  bottom: 22px;
+  width: 220px;
+  height: 56px;
+  pointer-events: none;
+}
+
+/* phones: top left, across from Blogs, clear of the credit */
+@media (max-width: 999px) {
+  #bar { top: 16px; bottom: auto; width: 120px; height: 34px; }
 }
 
 /* the quip is a quiet link: no underline until hovered or focused */
@@ -82,27 +102,23 @@ canvas {
   color: rgba(241, 230, 220, .7);
 }
 
-/* Blogs link: phones, inside the top-left corner mark; desktop, bottom-left, across from the credit */
+/* Blogs link: inside the top-right corner mark */
 .side {
   position: fixed;
   top: 18px;
-  left: 48px;
+  right: 48px;
   font-size: .85rem;
   letter-spacing: .08em;
   text-transform: uppercase;
 }
 
-.side a { color: var(--accent); text-decoration: none; }
+.side a { color: var(--main); text-decoration: none; }
 
 .side a:hover,
 .side a:focus-visible {
   text-decoration: underline;
   text-underline-offset: .2em;
   outline: none;
-}
-
-@media (min-width: 1000px) {
-  .side { top: auto; bottom: 16px; }
 }
 
 /* frame-rate readout, only added by hero.js at /?fps */
