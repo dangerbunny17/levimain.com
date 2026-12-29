@@ -53,18 +53,19 @@ canvas {
 /* the face's marks are lifted onto this layer, above the quote */
 #over { z-index: 2; pointer-events: none; }
 
-/* the barcode strip, bottom left inside the corner mark */
+/* the barcode strip, centered at the bottom just above the credit; hero.js makes it as wide as the credit */
 #bar {
   top: auto;
-  left: 48px;
-  bottom: 22px;
-  width: 220px;
-  height: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 38px;
+  width: 200px;
+  height: 34px;
   pointer-events: none;
 }
 
 @media (max-width: 999px) {
-  #bar { width: 90px; height: 28px; bottom: 20px; }
+  #bar { height: 26px; bottom: 34px; }
 }
 
 /* the quip is a quiet link: no underline until hovered or focused */
@@ -81,21 +82,20 @@ canvas {
   outline: none;
 }
 
-/* sits inside the bottom-right corner mark */
+/* centered at the bottom, under the barcode */
 .credit {
   position: fixed;
-  right: 48px;
+  left: 50%;
+  transform: translateX(-50%);
   bottom: 18px;
-  max-width: calc(100% - 96px);
-  text-align: right;
-  font-size: .75rem;
+  white-space: nowrap;
+  font-size: .68rem;
   letter-spacing: .04em;
   color: rgba(241, 230, 220, .7);
 }
 
-/* phones: smaller, and kept clear of the barcode on the left */
 @media (max-width: 999px) {
-  .credit { font-size: .58rem; max-width: calc(100% - 190px); white-space: nowrap; }
+  .credit { font-size: .6rem; bottom: 16px; }
 }
 
 /* Blogs link: top center, kept below a phone's notch or status bar if the page ever runs edge to edge */

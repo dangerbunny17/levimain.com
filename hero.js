@@ -497,6 +497,8 @@ const bar = document.getElementById('bar'), bg = bar.getContext('2d');
 let bands = [], BW, BH;
 function barResize() {
   const d = Math.min(devicePixelRatio || 1, 2);
+  const credit = document.querySelector('.credit');            // the strip is exactly as wide as the credit under it
+  if (credit) bar.style.width = Math.round(credit.getBoundingClientRect().width) + 'px';
   BW = bar.clientWidth; BH = bar.clientHeight;
   bar.width = BW * d; bar.height = BH * d; bg.setTransform(d, 0, 0, d, 0, 0);
   const r = rng(7);
@@ -535,6 +537,7 @@ function barDraw(t) {
   bg.stroke();
 }
 addEventListener('resize', barResize);
+document.fonts.ready.then(barResize);   // the credit's width changes once its font loads
 barResize();
 (function barLoop(ms) { barDraw(ms / 1000); if (!reduce) requestAnimationFrame(barLoop); })(performance.now());
 
