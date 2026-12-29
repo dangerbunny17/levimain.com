@@ -1,7 +1,7 @@
 // Hero animation: a Destiny-style hexagon sigil over drifting, connected particles.
 const TAU = Math.PI * 2;
-const MAIN = '#ffffff';
-const BG = '#0000aa';
+const MAIN = '#ff4a1c'; // must match --accent in style.css
+const BG = '#0b0a09';   // must match --bg in style.css
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const cv = document.getElementById('c');
