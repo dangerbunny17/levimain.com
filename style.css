@@ -173,31 +173,17 @@ body.page {
 .list p { margin: 0 0 .8em; max-width: 38rem; }
 .list p:last-child { margin-bottom: 0; }
 
-/* blogs/: a plain list of links to the site's pages */
+/* blogs/: a plain column of underlined links, nothing else */
 .links {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1px solid rgba(255, 255, 255, .7);
+  font-size: 1.25rem;
+  line-height: 1.9;
 }
 
-.links li { border-bottom: 1px solid rgba(255, 255, 255, .25); }
-
-.links a {
-  display: block;
-  padding: 1rem 0;
-  font-size: clamp(1.4rem, 4vw, 2rem);
-  line-height: 1.2;
-  text-decoration: none;
-}
-
-.links a:hover,
-.links a:focus-visible {
-  text-decoration: underline;
-  text-decoration-thickness: .06em;
-  text-underline-offset: .15em;
-  outline: none;
-}
+.links a { text-decoration: underline; text-underline-offset: .15em; }
+.links a:hover, .links a:focus-visible { text-decoration-thickness: .12em; outline: none; }
 
 .foot {
   max-width: 62rem;
