@@ -1,5 +1,5 @@
 // Books. To add one, copy a { ... } block and paste it at the top of rows.
-// cover is optional: put the image in books/covers/ and write its file name, e.g. 'red-mars.jpg'.
+// cover is optional: a web address for the image, or put the image in books/covers/ and write its file name.
 // thoughts is optional: write between the backticks. A blank line starts a new paragraph.
 // Don't type a backtick inside thoughts.
 LIST({
@@ -14,7 +14,7 @@ LIST({
     {
       title: 'Red Mars',
       author: 'Kim Stanley Robinson',
-      cover: '',
+      cover: 'https://images.penguinrandomhouse.com/cover/9780593358825',
       thoughts: `
 Loved John. Don't love Frank right now.
 

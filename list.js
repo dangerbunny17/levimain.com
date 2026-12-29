@@ -1,5 +1,5 @@
 // Draws one table from a section's data.js (books/data.js and the like).
-// Column types: text (default), image (a file name inside the column's folder),
+// Column types: text (default), image (a web address, or a file name inside the column's folder),
 // paragraphs (free text; a blank line starts a new paragraph).
 function LIST(data) {
   const root = document.getElementById('list');
@@ -29,7 +29,7 @@ function LIST(data) {
       if (!value) continue;
 
       if (type === 'image') {
-        const src = (col.folder || '') + value;
+        const src = /^https?:\/\//.test(value) ? value : (col.folder || '') + value;
         const a = document.createElement('a');
         a.href = src;
         a.target = '_blank';
