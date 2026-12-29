@@ -98,10 +98,10 @@ canvas {
   .credit { font-size: .58rem; max-width: calc(100% - 190px); white-space: nowrap; }
 }
 
-/* Blogs link: top center */
+/* Blogs link: top center, kept below a phone's notch or status bar if the page ever runs edge to edge */
 .side {
   position: fixed;
-  top: 18px;
+  top: max(18px, env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
   font-size: .85rem;
