@@ -29,33 +29,25 @@ canvas {
 /* phones and small windows: stacked under the animation */
 .quip {
   position: fixed;
-  top: 80%; /* hero.js moves this just below the animation */
+  top: 50%;
   left: 50%;
-  transform: translateX(-50%);
-  width: min(38rem, calc(100% - 2rem));
+  transform: translate(-50%, -50%);
+  width: min(86vw, 30rem);
   margin: 0;
-  text-align: center;
+  text-align: left;
   text-transform: uppercase;
   letter-spacing: .02em;
   font-size: clamp(1.5rem, 6.6vw, 2.5rem);
-  line-height: 1.15;
-  text-wrap: balance;
-  text-shadow: 0 0 14px var(--bg), 0 0 4px var(--bg);
+  line-height: .92;
+  text-wrap: nowrap;
 }
 
-/* desktop: centered over the field, set by hero.js as four block-justified lines of equal width */
+/* hero.js sets the quote as four block-justified lines, each scaled to the full width */
+.quip .ln { display: block; width: max-content; white-space: nowrap; }
+
+/* desktop: wider */
 @media (min-width: 1000px) {
-  .quip {
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: min(72vw, 64rem);
-    text-align: left;
-    line-height: .92;
-    text-wrap: nowrap;
-    text-shadow: none;
-  }
-  .quip .ln { display: block; width: max-content; white-space: nowrap; }
+  .quip { width: min(72vw, 64rem); }
 }
 
 /* the face's marks are lifted onto this layer, above the quote */
@@ -71,9 +63,8 @@ canvas {
   pointer-events: none;
 }
 
-/* phones: top left, across from Blogs, clear of the credit */
 @media (max-width: 999px) {
-  #bar { top: 16px; bottom: auto; width: 120px; height: 34px; }
+  #bar { width: 90px; height: 28px; bottom: 20px; }
 }
 
 /* the quip is a quiet link: no underline until hovered or focused */
@@ -102,11 +93,17 @@ canvas {
   color: rgba(241, 230, 220, .7);
 }
 
-/* Blogs link: inside the top-right corner mark */
+/* phones: smaller, and kept clear of the barcode on the left */
+@media (max-width: 999px) {
+  .credit { font-size: .58rem; max-width: calc(100% - 190px); white-space: nowrap; }
+}
+
+/* Blogs link: top center */
 .side {
   position: fixed;
   top: 18px;
-  right: 48px;
+  left: 50%;
+  transform: translateX(-50%);
   font-size: .85rem;
   letter-spacing: .08em;
   text-transform: uppercase;

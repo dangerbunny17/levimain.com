@@ -123,13 +123,13 @@ SUBJECTS.skull = (() => {
   return { img: c, eyes: [[87 / w, 158 / h], [173 / w, 158 / h]], blinks: false, fill: 0.9, edge: 0.35 };
 })();
 
-// where she sits on screen, in cells: in the middle on desktop, in the top of the screen on phones
+// where she sits on screen, in cells: in the middle, behind the quote
 let place, tctx;
 function placeFace() {
   const aspect = SRC.crop.w / SRC.crop.h;
   let h, cx, top;
   if (wide.matches) { h = Math.min(rows * 1.0, (cols * 0.56) / aspect); cx = cols * 0.5; top = (rows - h) / 2; }
-  else { h = Math.min(rows * 0.5, (cols * 1.0) / aspect); cx = cols * 0.5; top = rows * 0.06; }
+  else { h = Math.min(rows * 0.5, (cols * 1.0) / aspect); cx = cols * 0.5; top = (rows - h) / 2; }
   place = { w: h * aspect, h, cx, cy: top + h / 2 };
   const pc = document.createElement('canvas'); pc.width = cols; pc.height = rows;
   tctx = pc.getContext('2d', { willReadFrequently: true });
@@ -473,24 +473,20 @@ function loop(ms) {
   requestAnimationFrame(loop);
 }
 
-// keep the quip just under her on phones
-function placeQuip() {
-  document.getElementById('quip').style.top = wide.matches ? '' : Math.round(H * 0.62) + 'px';
-}
 
 addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = true; });
 document.documentElement.addEventListener('mouseleave', () => { mouse.x = mouse.y = -1e4; mouse.moved = true; });
-addEventListener('resize', () => { resize(); placeQuip(); if (reduce) draw(1e6); });
-// desktop: the quote is set as block-justified lines, each scaled to the same width
+addEventListener('resize', () => { resize(); if (reduce) draw(1e6); });
+// the quote is set as block-justified lines, each scaled to the same width
 const QUOTE_LINES = ['We work to better', 'ourselves', 'and the rest of', 'humanity'];
-const quipLink = document.querySelector('#quip a'), quipText = quipLink.textContent;
+const quipLink = document.querySelector('#quip a');
 function setQuote() {
-  if (wide.matches) {
+  {
     quipLink.innerHTML = '';
     for (const l of QUOTE_LINES) { const sp = document.createElement('span'); sp.className = 'ln'; sp.textContent = l; quipLink.append(sp); }
-    const target = Math.min(innerWidth * 0.72, 64 * 16);
+    const target = quipLink.parentElement.clientWidth;
     for (const sp of quipLink.children) { sp.style.fontSize = '100px'; sp.style.fontSize = (100 * target / sp.getBoundingClientRect().width) + 'px'; }
-  } else quipLink.textContent = quipText;
+  }
 }
 addEventListener('resize', setQuote);
 document.fonts.ready.then(setQuote);
@@ -542,7 +538,7 @@ addEventListener('resize', barResize);
 barResize();
 (function barLoop(ms) { barDraw(ms / 1000); if (!reduce) requestAnimationFrame(barLoop); })(performance.now());
 
-resize(); placeQuip();
+resize();
 const t0 = performance.now() / 1000;
 prev = emptyGen();
 cur = makeGen(Math.floor(R() * 2 ** 31), t0);   // the first wave fills the empty screen
