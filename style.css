@@ -94,7 +94,7 @@ canvas {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- list pages (books/, and later sections built the same way) ---------- */
+/* ---------- list pages (books27/, and later sections built the same way) ---------- */
 body.page {
   height: auto;
   min-height: 100%;

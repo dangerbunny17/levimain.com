@@ -1,5 +1,5 @@
 // Books. To add one, copy a { ... } block and paste it at the top of rows.
-// cover is optional: a web address for the image, or put the image in books/covers/ and write its file name.
+// cover is optional: a web address for the image, or put the image in books27/covers/ and write its file name.
 // thoughts is optional: write between the backticks. A blank line starts a new paragraph.
 // Don't type a backtick inside thoughts.
 LIST({

@@ -1,4 +1,4 @@
-// Draws one table from a section's data.js (books/data.js and the like).
+// Draws one table from a section's data.js (books27/data.js and the like).
 // Column types: text (default), image (a web address, or a file name inside the column's folder),
 // paragraphs (free text; a blank line starts a new paragraph).
 function LIST(data) {
