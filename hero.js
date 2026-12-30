@@ -1,5 +1,5 @@
 // A dense field of simple marks. Every 12-20 s a wave crosses the screen and each mark flips to a new one.
-// Separately, every 25-50 s and only while the field is still, a woman's face fades up out of the marks,
+// Separately, every 1-2 minutes and only while the field is still, a woman's face fades up out of the marks,
 // blinks and looks around, and fades away.
 const TAU = Math.PI * 2;
 const COL = '#ff4a1c', BG = '#0b0a09';
@@ -247,9 +247,9 @@ const faceLen = IN + HOLD + OUT;
 const waveBusy = t => t - cur.start < TRAVEL + FLIP + 0.3;
 const faceBusy = t => t - face.start < faceLen;
 
-// About 1 wave in 60 (roughly every 15 minutes) every mark turns into a skull. The wave after that
+// About 1 wave in 200 (roughly once an hour) every mark turns into a skull. The wave after that
 // is ordinary again, and once it settles a skull fades up out of the marks in place of the woman.
-const SKULL_ODDS = 1 / 60;
+const SKULL_ODDS = 1 / 200;
 let skullNext = false, skullAt = 0;
 function wave(t, allSkulls = waves > 2 && !skullNext && R() < SKULL_ODDS) {
   waves++;
@@ -269,7 +269,7 @@ function showFace(t, who = 'woman') {
   face = { start: t, blinks };
   buildTone();
   look.next = 0; look.hx = look.ex = look.tx; look.hy = look.ey = look.ty;
-  nextFace = t + faceLen + 25 + R() * 25; dirty = true; cacheOk = false;
+  nextFace = t + faceLen + 60 + R() * 60; dirty = true; cacheOk = false;   // she comes back every 1 to 2 minutes
 }
 
 // how strongly she is showing right now, 0..1
@@ -553,36 +553,43 @@ document.fonts.ready.then(setQuote);
 // ---------- the barcode strip ----------
 const bar = document.getElementById('bar'), bg = bar.getContext('2d');
 let bands = [], BW, BH;
+// Two real Code 128 barcodes that scroll: the thin top band reads "Levi Dustin Main", the lower one "04.17.2000".
+// Each repeats end to end with a quiet gap, so a scanner can read any whole copy as it passes.
+const C128 = '212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232'.split(' ');
+function code128(text) {                       // code set B: returns bar and space widths in modules, bar first
+  const vals = [104, ...[...text].map(ch => ch.charCodeAt(0) - 32)];
+  vals.push(vals.reduce((sum, v, i) => sum + v * (i || 1), 0) % 103);   // checksum
+  return (vals.map(v => C128[v]).join('') + '2331112').split('').map(Number);   // then the stop pattern
+}
+const BAR_TEXT = ['Levi Dustin Main', '04.17.2000'];
 function barResize() {
   const d = Math.min(devicePixelRatio || 1, 2);
   const credit = document.querySelector('.credit');            // the strip is exactly as wide as the credit under it
   if (credit) bar.style.width = Math.round(credit.getBoundingClientRect().width) + 'px';
   BW = bar.clientWidth; BH = bar.clientHeight;
   bar.width = BW * d; bar.height = BH * d; bg.setTransform(d, 0, 0, d, 0, 0);
-  const r = rng(7);
-  bands = [];
-  let y = BH * 0.16;
-  const bottom = BH * 0.84;
-  while (y < bottom - 4) {
-    const h = Math.min(bottom - y, 4 + r() * 12), L = Math.ceil(BW * 2), bars = [];
-    for (let x = 0; x < L;) { const w = 1 + Math.floor(r() * r() * 7); bars.push(x, w); x += w + 1 + Math.floor(r() * r() * 7); }
-    bands.push({ y, h, bars, L, v: (r() < 0.5 ? -1 : 1) * (10 + r() * 60), ph: r() * 5 });
-    y += h + 2 + r() * 4;
-  }
+  const QUIET = 12;                            // blank modules between copies
+  const lanes = [{ y: BH * 0.16, h: BH * 0.14, v: -50, ph: 1.3 }, { y: BH * 0.38, h: BH * 0.46, v: -19, ph: 3.6 }];
+  bands = lanes.map((b, k) => {
+    const widths = code128(BAR_TEXT[k]), bars = [];
+    let x = QUIET;
+    widths.forEach((w, i) => { if (i % 2 === 0) bars.push(x, w); x += w; });
+    return { ...b, bars, L: x + QUIET };
+  });
 }
 function barDraw(t) {
   bg.clearRect(0, 0, BW, BH);
   for (const b of bands) {
-    const off = (((t * b.v) % b.L) + b.L) % b.L, f = (t + b.ph) % 5;
+    const off = Math.round((((t * b.v) % b.L) + b.L) % b.L), f = (t + b.ph) % 5;   // whole pixels keep thin bars sharp
     const inv = f < 0.12 || (f > 0.22 && f < 0.3);
     bg.globalAlpha = 0.75; bg.fillStyle = COL;
     if (inv) { bg.fillRect(0, b.y, BW, b.h); bg.fillStyle = BG; }
     bg.beginPath();
-    for (let i = 0; i < b.bars.length; i += 2) {
-      let x = b.bars[i] - off;
-      if (x < -10) x += b.L;
-      if (x > BW) continue;
-      bg.rect(x, b.y, b.bars[i + 1], b.h);
+    for (let base = -off; base < BW; base += b.L) {          // as many copies as the strip needs
+      for (let i = 0; i < b.bars.length; i += 2) {
+        const x = base + b.bars[i];
+        if (x + b.bars[i + 1] > 0 && x < BW) bg.rect(x, b.y, b.bars[i + 1], b.h);
+      }
     }
     bg.fill();
   }
@@ -604,5 +611,5 @@ const t0 = performance.now() / 1000;
 prev = emptyGen();
 cur = makeGen(Math.floor(R() * 2 ** 31), t0);   // the first wave fills the empty screen
 nextWave = t0 + 12 + R() * 8;
-nextFace = t0 + 14 + R() * 10;           // her first appearance comes sooner than later ones
+nextFace = t0 + 20 + R() * 20;           // her first appearance comes sooner than later ones
 if (reduce) draw(1e6); else requestAnimationFrame(loop);
