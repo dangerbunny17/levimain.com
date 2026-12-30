@@ -457,6 +457,9 @@ function fullDraw(t, withMouse) {
   og.setTransform(1, 0, 0, 1, 0, 0); og.clearRect(0, 0, ov.width, ov.height);
   if (f > 0) {
     og.setTransform(DPR, 0, 0, DPR, 0, 0);
+    // how far in front of the text she is: she rises through it as she arrives, and has sunk back
+    // behind it before she is gone, so nothing of her is left hanging over the letters
+    const fr = smooth(0.15, 1, f);
     // a soft dark cloud under her, darker where she is further in front, blurred once so it has no edges
     const px = cloudImg.data, CW = cols + 4;
     px.fill(0);
@@ -466,15 +469,16 @@ function fullDraw(t, withMouse) {
     }
     cg.putImageData(cloudImg, 0, 0);
     cg2.clearRect(0, 0, cl2.width, cl2.height); cg2.filter = 'blur(0.9px)'; cg2.drawImage(cl, 0, 0); cg2.filter = 'none';
-    og.save(); og.imageSmoothingEnabled = true; og.imageSmoothingQuality = 'high'; og.globalAlpha = f;
+    og.save(); og.imageSmoothingEnabled = true; og.imageSmoothingQuality = 'high'; og.globalAlpha = fr;
     og.drawImage(cl2, -2 * cs, -2 * cs, (cols + 4) * cs, (rows + 4) * cs); og.restore();
+    og.globalAlpha = 1;
     // her marks over the letters, each layer a step stronger, each mark with a thin dark keyline in its own shape
     og.lineJoin = 'round';
     for (let b = 0; b < NB; b++) {
       const m = (b + 1) / NB;
-      og.globalAlpha = m * f; og.fillStyle = og.strokeStyle = BG; og.lineWidth = 4.5;
+      og.globalAlpha = m * fr; og.fillStyle = og.strokeStyle = BG; og.lineWidth = 4.5;
       for (let k = 0; k < ALPHA.length; k++) { og.stroke(herStrokes[b][k]); og.stroke(herFills[b][k]); og.fill(herFills[b][k]); }
-      paint(og, herFills[b], herStrokes[b], m);
+      paint(og, herFills[b], herStrokes[b], m * fr);
     }
     // her eyes: solid blocks on a thin dark rim; when she blinks each becomes a closed lid
     const e = cs * 0.3;
