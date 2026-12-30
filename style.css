@@ -62,6 +62,7 @@ canvas {
   width: 200px;
   height: 34px;
   pointer-events: none;
+  z-index: 3; /* above her layer */
 }
 
 @media (max-width: 999px) {
@@ -88,6 +89,7 @@ canvas {
   left: 50%;
   transform: translateX(-50%);
   bottom: 18px;
+  z-index: 3; /* above her layer */
   white-space: nowrap;
   font-size: .68rem;
   letter-spacing: .04em;
@@ -104,6 +106,7 @@ canvas {
   top: max(18px, env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
+  z-index: 3; /* above her layer */
   font-size: .85rem;
   letter-spacing: .08em;
   text-transform: uppercase;

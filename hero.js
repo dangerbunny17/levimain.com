@@ -4,7 +4,7 @@
 const TAU = Math.PI * 2;
 const COL = '#ff4a1c', BG = '#0b0a09';
 const TRAVEL = 2.6, FLIP = 0.3;                                 // wave crossing time, one mark's grow-in time
-const ALPHA = [0.26, 0.36, 0.46, 0.57, 0.68, 0.8, 0.92];        // brightness steps; 0 is the field
+const ALPHA = [0.36, 0.45, 0.54, 0.63, 0.72, 0.82, 0.92];        // brightness steps; 0 is the field
 const TOP = ALPHA.length - 1;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
 // her appearance, in seconds: fade up, hold (with one blink), fade away
@@ -33,13 +33,19 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wide = matchMedia('(min-width: 1000px)');
 const cv = document.getElementById('c'), g = cv.getContext('2d');
 const ov = document.getElementById('over'), og = ov.getContext('2d');
-const cl = document.createElement('canvas'), cg = cl.getContext('2d'), NB = 4;
+// the dark cloud under her is drawn at one pixel per cell, softened, then scaled up to the screen
+const cl = document.createElement('canvas'), cg = cl.getContext('2d');
+const cl2 = document.createElement('canvas'), cg2 = cl2.getContext('2d'), NB = 4;
+let cloud, cloudImg;
 let W, H, DPR, cs, cols, rows, N, maxD;
 let figure = null, tone = null, sil = null, dith, eyes = [];
 let cur, prev, nextWave = 0, waves = 0;
 let face = { start: -1e9, blinks: [] }, nextFace = 0, lastT = 0;
 const tearing = true;   // her rows tear in bursts; set false to keep her still
 let dirty = true;
+// the still field, kept so that moving the mouse only redraws the few cells around the pointer
+const cache = document.createElement('canvas'), cx2 = cache.getContext('2d');
+let cacheOk = false;
 const mouse = { x: -1e4, y: -1e4, moved: false };
 const clamp01 = v => Math.max(0, Math.min(1, v));
 const smooth = (a, b, x) => { const k = clamp01((x - a) / (b - a)); return k * k * (3 - 2 * k); };
@@ -254,7 +260,7 @@ function wave(t, allSkulls = waves > 2 && !skullNext && R() < SKULL_ODDS) {
   }
   else if (skullNext) { skullNext = false; skullAt = t + TRAVEL + FLIP + 1 + R() * 8; }
   nextWave = t + 12 + R() * 8;
-  dirty = true;
+  dirty = true; cacheOk = false;
 }
 function showFace(t, who = 'woman') {
   subject = SUBJECTS[who];
@@ -263,7 +269,7 @@ function showFace(t, who = 'woman') {
   face = { start: t, blinks };
   buildTone();
   look.next = 0; look.hx = look.ex = look.tx; look.hy = look.ey = look.ty;
-  nextFace = t + faceLen + 25 + R() * 25; dirty = true;
+  nextFace = t + faceLen + 25 + R() * 25; dirty = true; cacheOk = false;
 }
 
 // how strongly she is showing right now, 0..1
@@ -320,9 +326,12 @@ function makeSkullSprite() {
 function resize() {
   DPR = Math.min(devicePixelRatio || 1, 2);
   W = innerWidth; H = innerHeight;
-  cv.width = ov.width = cl.width = W * DPR; cv.height = ov.height = cl.height = H * DPR;
+  cv.width = ov.width = W * DPR; cv.height = ov.height = H * DPR;
+  cache.width = cv.width; cache.height = cv.height; cacheOk = false;
   cs = W < 600 ? 15 : 18;
   cols = Math.ceil(W / cs); rows = Math.ceil(H / cs); N = cols * rows; maxD = Math.hypot(cols, rows);
+  cl.width = cl2.width = cols + 4; cl.height = cl2.height = rows + 4;   // a 2-cell margin so the blur has room
+  cloud = new Float32Array(N); cloudImg = cg.createImageData(cols + 4, rows + 4);
   makeSkullSprite();
   dith = new Float32Array(N);
   for (let j = 0, i = 0; j < rows; j++) for (let c = 0; c < cols; c++, i++) dith[i] = BAYER[(j & 3) * 4 + (c & 3)];
@@ -369,13 +378,46 @@ function paint(ctx, fills, strokes, m = 1) {
   for (let k = 0; k < ALPHA.length; k++) { ctx.globalAlpha = ALPHA[k] * m; ctx.fill(fills[k]); ctx.stroke(strokes[k]); }
 }
 function draw(t) {
+  const still = !waveBusy(t) && !faceBusy(t);
+  if (still && cacheOk) return glow();
+  if (still) {                                 // draw the still field once without the glow, keep it, then add the glow
+    fullDraw(t, false);
+    cx2.globalCompositeOperation = 'copy'; cx2.drawImage(cv, 0, 0); cx2.globalCompositeOperation = 'source-over';
+    cacheOk = true;
+    return glow();
+  }
+  fullDraw(t, true);
+}
+
+// the cells near the pointer, brighter, over the kept still field
+function glow() {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'copy'; g.drawImage(cache, 0, 0);
+  g.globalCompositeOperation = 'source-over'; g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (mouse.x < -1e3) return;
+  const fills = ALPHA.map(() => new Path2D()), strokes = ALPHA.map(() => new Path2D()), s = cs * 0.3;
+  const c0 = Math.max(0, Math.floor((mouse.x - 50) / cs)), c1 = Math.min(cols - 1, Math.floor((mouse.x + 50) / cs));
+  const j0 = Math.max(0, Math.floor((mouse.y - 50) / cs)), j1 = Math.min(rows - 1, Math.floor((mouse.y + 50) / cs));
+  g.fillStyle = BG;
+  for (let j = j0; j <= j1; j++) for (let c = c0; c <= c1; c++) {
+    const mk = cur.mark[j * cols + c];
+    const x = c * cs + cs / 2, y = j * cs + cs / 2, d2 = (x - mouse.x) ** 2 + (y - mouse.y) ** 2;
+    if (!mk || d2 >= 2500) continue;
+    const lv = d2 < 700 ? 4 : 2;
+    g.globalAlpha = 1; g.fillRect(c * cs, j * cs, cs, cs);
+    if (mk === 17) { g.globalAlpha = ALPHA[lv]; g.drawImage(skullSprite, c * cs, j * cs, cs, cs); g.fillStyle = BG; }
+    else addMark(fills[lv], strokes[lv], mk, x, y, s);
+  }
+  paint(g, fills, strokes);
+}
+
+function fullDraw(t, withMouse) {
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
   g.globalAlpha = 1; g.fillStyle = BG; g.fillRect(0, 0, W, H);
   const fills = ALPHA.map(() => new Path2D()), strokes = ALPHA.map(() => new Path2D()), stamps = [];
   // her marks rise over the quote by degrees: NB layers, each a step more in front
-  const herFills = [], herStrokes = [], knock = [], eyeCells = [];
-  for (let b = 0; b < NB; b++) { herFills.push(ALPHA.map(() => new Path2D())); herStrokes.push(ALPHA.map(() => new Path2D())); knock.push(new Path2D()); }
-  const hasM = mouse.x > -1e3, u = t - cur.start;
+  const herFills = [], herStrokes = [], eyeCells = [];
+  for (let b = 0; b < NB; b++) { herFills.push(ALPHA.map(() => new Path2D())); herStrokes.push(ALPHA.map(() => new Path2D())); }
+  const hasM = withMouse && mouse.x > -1e3, u = t - cur.start;
   const f = tone ? faceAmount(t) : 0, shut = f > 0 && blinking(t);
   const eyeSet = new Set(f > 0.3 ? eyes : []), eyeA = smooth(0.3, 0.6, f);
   const { shift, streak } = tearRows(t, f > 0 ? glitchAmount(t) : 0);
@@ -395,7 +437,7 @@ function draw(t) {
         lv = Math.max(1, Math.min(TOP - 1, Math.floor(v * TOP + dith[i])));   // she never reaches full strength
       }
     }
-    if (hb >= 0) knock[hb].rect(c * cs, j * cs, cs, cs);
+    if (f > 0) cloud[i] = hb >= 0 ? 0.94 * (hb + 1) / NB : 0;
     if (!mk) continue;
     const sc = reached ? Math.min(1, (u - cur.delay[i]) / FLIP) : 1;
     if (sc <= 0) continue;
@@ -416,10 +458,16 @@ function draw(t) {
   if (f > 0) {
     og.setTransform(DPR, 0, 0, DPR, 0, 0);
     // a soft dark cloud under her, darker where she is further in front, blurred once so it has no edges
-    cg.setTransform(1, 0, 0, 1, 0, 0); cg.clearRect(0, 0, cl.width, cl.height); cg.setTransform(DPR, 0, 0, DPR, 0, 0);
-    cg.fillStyle = BG;
-    for (let b = 0; b < NB; b++) { cg.globalAlpha = 0.94 * (b + 1) / NB; cg.fill(knock[b]); }
-    og.save(); og.setTransform(1, 0, 0, 1, 0, 0); og.filter = 'blur(' + cs * 0.9 * DPR + 'px)'; og.globalAlpha = f; og.drawImage(cl, 0, 0); og.restore();
+    const px = cloudImg.data, CW = cols + 4;
+    px.fill(0);
+    for (let j = 0, i = 0; j < rows; j++) for (let c = 0; c < cols; c++, i++) {
+      const o = ((j + 2) * CW + c + 2) * 4;
+      px[o] = 11; px[o + 1] = 10; px[o + 2] = 9; px[o + 3] = cloud[i] * 255;
+    }
+    cg.putImageData(cloudImg, 0, 0);
+    cg2.clearRect(0, 0, cl2.width, cl2.height); cg2.filter = 'blur(0.9px)'; cg2.drawImage(cl, 0, 0); cg2.filter = 'none';
+    og.save(); og.imageSmoothingEnabled = true; og.imageSmoothingQuality = 'high'; og.globalAlpha = f;
+    og.drawImage(cl2, -2 * cs, -2 * cs, (cols + 4) * cs, (rows + 4) * cs); og.restore();
     // her marks over the letters, each layer a step stronger, each mark with a thin dark keyline in its own shape
     og.lineJoin = 'round';
     for (let b = 0; b < NB; b++) {
@@ -469,13 +517,19 @@ function loop(ms) {
   }
   const dt = Math.min(0.1, t - lastT); lastT = t;
   if (faceBusy(t) && tone) updateLook(t, dt);
-  if (waveBusy(t) || faceBusy(t) || mouse.moved || dirty) { draw(t); dirty = false; mouse.moved = false; }
-  requestAnimationFrame(loop);
+  const busy = waveBusy(t) || faceBusy(t);
+  if (busy || mouse.moved || dirty) { if (!busy && dirty) cacheOk = false; draw(t); dirty = false; mouse.moved = false; }
+  if (ms - barLast >= 1000 / 24) { barDraw(t); barLast = ms; }       // the barcode only needs 24 frames a second
+  // full frame rate only while something moves; otherwise wake 24 times a second, or at once for the mouse
+  if (busy) requestAnimationFrame(loop);
+  else timer = setTimeout(() => { timer = 0; requestAnimationFrame(loop); }, 1000 / 24);
 }
+let timer = 0, barLast = -1e9;
+const wake = () => { if (timer) { clearTimeout(timer); timer = 0; requestAnimationFrame(loop); } };
 
 
-addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = true; });
-document.documentElement.addEventListener('mouseleave', () => { mouse.x = mouse.y = -1e4; mouse.moved = true; });
+addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = true; wake(); });
+document.documentElement.addEventListener('mouseleave', () => { mouse.x = mouse.y = -1e4; mouse.moved = true; wake(); });
 addEventListener('resize', () => { resize(); if (reduce) draw(1e6); });
 // the quote is set as block-justified lines, each scaled to the same width
 const QUOTE_LINES = ['We work to better', 'ourselves', 'and the rest of', 'humanity'];
@@ -539,7 +593,7 @@ function barDraw(t) {
 addEventListener('resize', barResize);
 document.fonts.ready.then(barResize);   // the credit's width changes once its font loads
 barResize();
-(function barLoop(ms) { barDraw(ms / 1000); if (!reduce) requestAnimationFrame(barLoop); })(performance.now());
+barDraw(0);   // drawn again from the main loop; stays still with reduced motion
 
 resize();
 const t0 = performance.now() / 1000;
